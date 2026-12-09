@@ -33,7 +33,7 @@
   </div>
   <div class="bracket" id="bracket"></div>
 <script>
-const FIREBASE_DB_URL = "https://SUA_URL_DO_FIREBASE.firebaseio.com";
+const FIREBASE_DB_URL = "https://sertoeioechaves-default-rtdb.firebaseio.com/";
 const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
 const sala = (new URLSearchParams(location.search).get("sala") || "campeonato-padrao").trim();
 let estado = { titulo: "Campeonato", fases: { oitavas: [], quartas: [], semi: [], final: [] } };
