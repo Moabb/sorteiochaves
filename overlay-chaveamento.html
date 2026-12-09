@@ -377,8 +377,6 @@ function formatarPlacar(gols, pen) {
 
 function rotuloJogoOitavas(indiceNoArray) {
   if (estado.modelo === "caminho_final") {
-    // indices 0,1,2,3 ficam na esquerda -> JOGO 1, JOGO 5, JOGO 3, JOGO 7
-    // indices 4,5,6,7 ficam na direita  -> JOGO 2, JOGO 6, JOGO 4, JOGO 8
     const mapa = [1, 5, 3, 7, 2, 6, 4, 8];
     return `JOGO ${mapa[indiceNoArray] || indiceNoArray + 1}`;
   }
@@ -428,13 +426,20 @@ function render() {
   const semi = estado.fases.semi || [];
   const finalJogos = estado.fases.final || [];
 
-  // Esquerda: indices 0,1 (alimentam quartas[0]) e 2,3 (alimentam quartas[1])
-  // Direita:  indices 4,5 (alimentam quartas[2]) e 6,7 (alimentam quartas[3])
+  // Esquerda: oitavas[0..3] (Jogos 1, 5, 3, 7) -> Quartas 1 e 3
+  // Direita:  oitavas[4..7] (Jogos 2, 6, 4, 8) -> Quartas 2 e 4
   const oitavasEsq = [0, 1, 2, 3].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
   const oitavasDir = [4, 5, 6, 7].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
 
-  const quartasEsq = [0, 1].map(i => renderCardJogo(quartas[i], `QUARTAS ${i * 2 + 1}`)).join("");
-  const quartasDir = [2, 3].map(i => renderCardJogo(quartas[i], `QUARTAS ${i * 2}`)).join("");
+  const quartasEsq = [
+    renderCardJogo(quartas[0], "QUARTAS 1"),
+    renderCardJogo(quartas[1], "QUARTAS 3")
+  ].join("");
+
+  const quartasDir = [
+    renderCardJogo(quartas[2], "QUARTAS 2"),
+    renderCardJogo(quartas[3], "QUARTAS 4")
+  ].join("");
 
   const semiEsq = renderCardJogo(semi[0], "SEMI 1");
   const semiDir = renderCardJogo(semi[1], "SEMI 2");
