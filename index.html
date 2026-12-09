@@ -68,9 +68,11 @@
     <input type="text" id="codigoSala" placeholder="Código da sala (ex: copa2026)" style="width: 190px;" onchange="trocarSala()">
     <input type="text" id="tituloCampeonato" placeholder="Título do Campeonato" style="min-width: 220px; flex: 1;">
     <select id="modeloChaveamento" onchange="alterarModelo()">
-      <option value="padrao">Modelo 1: Padrão</option>
-      <option value="espelhado">Modelo 2: Espelhado</option>
-      <option value="cruzado">Modelo 3: Cruzado</option>
+      <option value="padrao">Modelo 1: Padrão (Sequencial 1..8)</option>
+      <option value="espelhado">Modelo 2: Espelhado (Lado A vs Lado B)</option>
+      <option value="cruzado">Modelo 3: Cruzado (Ímpares / Pares)</option>
+      <option value="caminho_final">Modelo 4: Caminho até a Final (1,5,3,7 / 2,6,4,8)</option>
+      <option value="chaves_fixas">Modelo 5: Chaves Fixas / Cabeças (1,8,4,5 / 2,7,3,6)</option>
     </select>
     <button class="btn-ouro" onclick="salvarArquivoTxt()">Salvar (.txt)</button>
     <button class="btn-primario" onclick="document.getElementById('inputTxt').click()">Carregar (.txt)</button>
@@ -126,13 +128,13 @@
   </div>
 
 <script>
-const FIREBASE_DB_URL = "https://sertoeioechaves-default-rtdb.firebaseio.com/";
+const FIREBASE_DB_URL = "https://sertoeioechaves-default-rtdb.firebaseio.com";
 const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
 
 function estadoInicial() {
   return {
     titulo: "Oitavas de Final",
-    modelo: "padrao",
+    modelo: "caminho_final",
     pote1: [],
     pote2: [],
     sorteio: [],
@@ -181,21 +183,24 @@ function conectarFirebase() {
   if (eventoSource) eventoSource.close();
   document.getElementById("statusSync").textContent = `Escutando sala: ${sala}`;
   eventoSource = new EventSource(urlSala());
-  eventoSource.addEventListener("put", (e) => {
+  const tratar = (e) => {
     try {
       const payload = JSON.parse(e.data);
-      if (payload && payload.data) {
+      if (payload && payload.path === "/" && payload.data) {
         estado = Object.assign(estadoInicial(), payload.data);
         estado.fases = Object.assign({ oitavas: [], quartas: [], semi: [], final: [] }, estado.fases || {});
         estado.pote1 = estado.pote1 || [];
         estado.pote2 = estado.pote2 || [];
         estado.sorteio = estado.sorteio || [];
-      } else if (payload && payload.data === null) {
+        render();
+      } else if (payload && payload.path === "/" && payload.data === null) {
         estado = estadoInicial();
+        render();
       }
-      render();
     } catch {}
-  });
+  };
+  eventoSource.addEventListener("put", tratar);
+  eventoSource.addEventListener("patch", tratar);
 }
 
 function trocarAba(aba) {
@@ -212,6 +217,7 @@ function trocarAba(aba) {
 function alterarModelo() {
   estado.modelo = document.getElementById("modeloChaveamento").value;
   sincronizarOitavasComSorteio();
+  render();
   enviarFirebase();
 }
 
@@ -272,18 +278,35 @@ function limparConfrontos() {
   enviarFirebase();
 }
 
+// Reordena os jogos sorteados (0..7) conforme o modelo escolhido
 function ordenarPorModelo(lista) {
+  const n = lista.length;
+  if (!n) return [];
+
   if (estado.modelo === "espelhado") {
-    const res = [], meio = Math.ceil(lista.length / 2);
+    const res = [], meio = Math.ceil(n / 2);
     for (let i = 0; i < meio; i++) {
       if (lista[i]) res.push(lista[i]);
       if (lista[i + meio]) res.push(lista[i + meio]);
     }
     return res;
   }
+
   if (estado.modelo === "cruzado") {
     return [...lista.filter((_, i) => i % 2 === 0), ...lista.filter((_, i) => i % 2 === 1)];
   }
+
+  if (estado.modelo === "caminho_final") {
+    // Ordem de distribuição espelhada: 1º esq (jogo 1), 1º dir (jogo 2), 2º esq (jogo 5), 2º dir (jogo 6)...
+    const ordemIndices = [0, 1, 4, 5, 2, 3, 6, 7];
+    return ordemIndices.map(idx => lista[idx]).filter(Boolean);
+  }
+
+  if (estado.modelo === "chaves_fixas") {
+    const ordemIndices = [0, 1, 7, 6, 3, 2, 4, 5];
+    return ordemIndices.map(idx => lista[idx]).filter(Boolean);
+  }
+
   return [...lista];
 }
 
@@ -440,7 +463,7 @@ function renderFases() {
 function render() {
   const inputTitulo = document.getElementById("tituloCampeonato");
   if (document.activeElement !== inputTitulo) inputTitulo.value = estado.titulo || "";
-  document.getElementById("modeloChaveamento").value = estado.modelo || "padrao";
+  document.getElementById("modeloChaveamento").value = estado.modelo || "caminho_final";
   document.getElementById("qtdP1").textContent = estado.pote1.length;
   document.getElementById("qtdP2").textContent = estado.pote2.length;
   document.getElementById("qtdJogos").textContent = estado.sorteio.length;
