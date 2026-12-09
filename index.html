@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Broadcast — Firebase</title>
+<style>
+  :root {
+    --bg: #080c16; --card: #111827; --card-2: #182236; --border: #24324d;
+    --cyan: #00d2ff; --gold: #ffd700; --green: #10b981; --red: #ef4444;
+    --text: #f8fafc; --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  .topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+  .topo h1 { margin: 0; font-size: 24px; color: var(--cyan); text-transform: uppercase; }
+  .links-overlay a { color: var(--gold); text-decoration: none; border: 1px solid rgba(255,215,0,0.35); padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; margin-left: 8px; display: inline-block; margin-top: 4px; }
+  .barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 20px; }
+  input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: #0b101d; color: var(--text); font-size: 14px; }
+  button { cursor: pointer; font-weight: 700; text-transform: uppercase; }
+  .btn-primario { background: linear-gradient(135deg, #00d2ff, #0284c7); color: #04101a; border: none; }
+  .btn-verde { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; }
+  .btn-ouro { background: linear-gradient(135deg, #ffd700, #ca8a04); color: #111827; border: none; }
+  .btn-vermelho { background: #7f1d1d; color: #fecaca; border: 1px solid #991b1b; }
+  .btn-neutro { background: #1e293b; color: #e2e8f0; }
+  .abas { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .aba-btn.ativa { background: var(--cyan); color: #051018; border-color: var(--cyan); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 980px) { .grid-3 { grid-template-columns: 1fr; } }
+  .painel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+  .painel h2 { margin: 0 0 14px; font-size: 16px; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .time-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card-2); border: 1px solid var(--border); padding: 10px 12px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  .time-card.sel { border-color: var(--green); background: #0f2e20; }
+  .time-card.usado { opacity: 0.38; text-decoration: line-through; cursor: not-allowed; }
+  .time-esq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .time-esq img { width: 32px; height: 32px; object-fit: contain; border-radius: 50%; background: rgba(0,0,0,0.3); padding: 3px; }
+  .btn-mini { padding: 5px 8px; font-size: 11px; background: #33181d; color: #fca5a5; border: 1px solid #7f1d1d; }
+  .fase-bloco { margin-bottom: 24px; }
+  .fase-titulo { font-size: 18px; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
+  .confronto-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .linha-jogo { display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 10px; align-items: center; }
+  @media (max-width: 760px) { .linha-jogo { grid-template-columns: 1fr; } }
+  .time-label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  .time-label.dir { justify-content: flex-end; text-align: right; }
+  .time-label img { width: 28px; height: 28px; object-fit: contain; }
+  .placar-grupo { display: flex; align-items: center; gap: 6px; justify-content: center; }
+  .placar-grupo input { width: 58px; text-align: center; font-weight: 700; }
+  .penaltis-linha { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,0.12); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 13px; color: var(--gold); }
+  .penaltis-linha input { width: 56px; padding: 6px; text-align: center; }
+  .vencedor-tag { margin-top: 8px; text-align: center; font-size: 13px; color: #34d399; font-weight: 700; }
+  .oculto { display: none; }
+  .status-sync { font-size: 12px; color: #34d399; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="topo">
+    <div>
+      <h1>Controle de Transmissão — Mata-Mata</h1>
+      <span class="status-sync" id="statusSync">Conectando ao Firebase...</span>
+    </div>
+    <div class="links-overlay">
+      <a id="linkSorteio" href="overlay-sorteio.html" target="_blank">Overlay Sorteio</a>
+      <a id="linkChave" href="overlay-chaveamento.html" target="_blank">Overlay Chaveamento</a>
+    </div>
+  </div>
+
+  <div class="barra">
+    <input type="text" id="codigoSala" placeholder="Código da sala (ex: copa2026)" style="width: 190px;" onchange="trocarSala()">
+    <input type="text" id="tituloCampeonato" placeholder="Título do Campeonato" style="min-width: 220px; flex: 1;">
+    <select id="modeloChaveamento" onchange="alterarModelo()">
+      <option value="padrao">Modelo 1: Padrão</option>
+      <option value="espelhado">Modelo 2: Espelhado</option>
+      <option value="cruzado">Modelo 3: Cruzado</option>
+    </select>
+    <button class="btn-ouro" onclick="salvarArquivoTxt()">Salvar (.txt)</button>
+    <button class="btn-primario" onclick="document.getElementById('inputTxt').click()">Carregar (.txt)</button>
+    <input type="file" id="inputTxt" accept=".txt,.json" class="oculto" onchange="carregarArquivoTxt(event)">
+    <button class="btn-vermelho" onclick="resetarTudo()">Limpar Tudo</button>
+  </div>
+
+  <div class="abas">
+    <button class="aba-btn btn-neutro ativa" id="btnAbaSorteio" onclick="trocarAba('sorteio')">1. Cadastro & Sorteio</button>
+    <button class="aba-btn btn-neutro" id="btnAbaFases" onclick="trocarAba('fases')">2. Etapas, Gols & Pênaltis</button>
+  </div>
+
+  <div id="abaSorteio">
+    <div class="painel" style="margin-bottom: 18px;">
+      <h2>Cadastrar Time (Brasão por Link de Imagem)</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <select id="poteCadastro">
+          <option value="pote1">Pote 1</option>
+          <option value="pote2">Pote 2</option>
+        </select>
+        <input type="text" id="nomeTime" placeholder="Nome do time" style="min-width: 190px; flex: 1;">
+        <input type="url" id="linkBrasao" placeholder="Link do brasão (https://.../escudo.png)" style="min-width: 260px; flex: 2;">
+        <button class="btn-verde" onclick="cadastrarTime()">Adicionar Time</button>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="painel">
+        <h2>Pote 1 (<span id="qtdP1">0</span>/8)</h2>
+        <div id="listaPote1"></div>
+      </div>
+      <div class="painel">
+        <h2>Pote 2 (<span id="qtdP2">0</span>/8)</h2>
+        <div id="listaPote2"></div>
+      </div>
+      <div class="painel">
+        <h2>Confrontos Sorteados (<span id="qtdJogos">0</span>/8)</h2>
+        <div id="listaSorteio"></div>
+        <button class="btn-verde" style="width: 100%; margin-top: 12px;" onclick="confirmarConfronto()">Confirmar Confronto</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+          <button class="btn-neutro" onclick="desfazerConfronto()">Desfazer Último</button>
+          <button class="btn-vermelho" onclick="limparConfrontos()">Limpar Jogos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="abaFases" class="oculto">
+    <div class="painel">
+      <h2>Gerenciar Fases do Mata-Mata</h2>
+      <div id="containerFases"></div>
+    </div>
+  </div>
+
+<script>
+const FIREBASE_DB_URL = "https://sertoeioechaves-default-rtdb.firebaseio.com/";
+const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
+
+function estadoInicial() {
+  return {
+    titulo: "Oitavas de Final",
+    modelo: "padrao",
+    pote1: [],
+    pote2: [],
+    sorteio: [],
+    fases: { oitavas: [], quartas: [], semi: [], final: [] }
+  };
+}
+
+let sala = (new URLSearchParams(location.search).get("sala") || localStorage.getItem("SALA_ATUAL") || "campeonato-padrao").trim() || "campeonato-padrao";
+let estado = estadoInicial();
+let sel1 = null, sel2 = null;
+let eventoSource = null;
+
+function urlSala() {
+  return `${FIREBASE_DB_URL}/salas/${encodeURIComponent(sala)}.json`;
+}
+
+function atualizarLinksOverlay() {
+  const q = `?sala=${encodeURIComponent(sala)}`;
+  document.getElementById("codigoSala").value = sala;
+  document.getElementById("linkSorteio").href = `overlay-sorteio.html${q}`;
+  document.getElementById("linkChave").href = `overlay-chaveamento.html${q}`;
+  localStorage.setItem("SALA_ATUAL", sala);
+}
+
+function trocarSala() {
+  sala = (document.getElementById("codigoSala").value || "campeonato-padrao").trim().replace(/[^a-zA-Z0-9_-]/g, "_") || "campeonato-padrao";
+  atualizarLinksOverlay();
+  conectarFirebase();
+}
+
+async function enviarFirebase() {
+  document.getElementById("statusSync").textContent = "Salvando...";
+  try {
+    await fetch(urlSala(), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(estado)
+    });
+    document.getElementById("statusSync").textContent = `Sincronizado (${sala})`;
+  } catch {
+    document.getElementById("statusSync").textContent = "Erro ao salvar no Firebase";
+  }
+}
+
+function conectarFirebase() {
+  if (eventoSource) eventoSource.close();
+  document.getElementById("statusSync").textContent = `Escutando sala: ${sala}`;
+  eventoSource = new EventSource(urlSala());
+  eventoSource.addEventListener("put", (e) => {
+    try {
+      const payload = JSON.parse(e.data);
+      if (payload && payload.data) {
+        estado = Object.assign(estadoInicial(), payload.data);
+        estado.fases = Object.assign({ oitavas: [], quartas: [], semi: [], final: [] }, estado.fases || {});
+        estado.pote1 = estado.pote1 || [];
+        estado.pote2 = estado.pote2 || [];
+        estado.sorteio = estado.sorteio || [];
+      } else if (payload && payload.data === null) {
+        estado = estadoInicial();
+      }
+      render();
+    } catch {}
+  });
+}
+
+function trocarAba(aba) {
+  document.getElementById("abaSorteio").classList.toggle("oculto", aba !== "sorteio");
+  document.getElementById("abaFases").classList.toggle("oculto", aba !== "fases");
+  document.getElementById("btnAbaSorteio").classList.toggle("ativa", aba === "sorteio");
+  document.getElementById("btnAbaFases").classList.toggle("ativa", aba === "fases");
+  if (aba === "fases") {
+    sincronizarOitavasComSorteio();
+    enviarFirebase();
+  }
+}
+
+function alterarModelo() {
+  estado.modelo = document.getElementById("modeloChaveamento").value;
+  sincronizarOitavasComSorteio();
+  enviarFirebase();
+}
+
+function cadastrarTime() {
+  const pote = document.getElementById("poteCadastro").value;
+  const nome = document.getElementById("nomeTime").value.trim();
+  const brasao = document.getElementById("linkBrasao").value.trim();
+  if (!nome) return alert("Informe o nome do time.");
+  if (estado[pote].length >= 8) return alert("Este pote já tem 8 times.");
+  estado[pote].push({ id: `${pote}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, nome, brasao, usado: false });
+  document.getElementById("nomeTime").value = "";
+  document.getElementById("linkBrasao").value = "";
+  render();
+  enviarFirebase();
+}
+
+function removerTime(pote, id, ev) {
+  ev.stopPropagation();
+  if (estado[pote].find(t => t.id === id && t.usado)) return alert("Limpe os jogos antes de remover um time já sorteado.");
+  estado[pote] = estado[pote].filter(t => t.id !== id);
+  if (sel1 === id) sel1 = null;
+  if (sel2 === id) sel2 = null;
+  render();
+  enviarFirebase();
+}
+
+function confirmarConfronto() {
+  if (estado.sorteio.length >= 8) return alert("Os 8 confrontos já foram sorteados.");
+  const t1 = estado.pote1.find(t => t.id === sel1 && !t.usado);
+  const t2 = estado.pote2.find(t => t.id === sel2 && !t.usado);
+  if (!t1 || !t2) return alert("Selecione 1 time do Pote 1 e 1 do Pote 2.");
+  t1.usado = true;
+  t2.usado = true;
+  estado.sorteio.push({ pote1: { ...t1 }, pote2: { ...t2 } });
+  sel1 = null; sel2 = null;
+  sincronizarOitavasComSorteio();
+  render();
+  enviarFirebase();
+}
+
+function desfazerConfronto() {
+  const ultimo = estado.sorteio.pop();
+  if (!ultimo) return;
+  const t1 = estado.pote1.find(t => t.id === ultimo.pote1.id);
+  const t2 = estado.pote2.find(t => t.id === ultimo.pote2.id);
+  if (t1) t1.usado = false;
+  if (t2) t2.usado = false;
+  sincronizarOitavasComSorteio();
+  render();
+  enviarFirebase();
+}
+
+function limparConfrontos() {
+  estado.sorteio = [];
+  [...estado.pote1, ...estado.pote2].forEach(t => t.usado = false);
+  estado.fases = { oitavas: [], quartas: [], semi: [], final: [] };
+  render();
+  enviarFirebase();
+}
+
+function ordenarPorModelo(lista) {
+  if (estado.modelo === "espelhado") {
+    const res = [], meio = Math.ceil(lista.length / 2);
+    for (let i = 0; i < meio; i++) {
+      if (lista[i]) res.push(lista[i]);
+      if (lista[i + meio]) res.push(lista[i + meio]);
+    }
+    return res;
+  }
+  if (estado.modelo === "cruzado") {
+    return [...lista.filter((_, i) => i % 2 === 0), ...lista.filter((_, i) => i % 2 === 1)];
+  }
+  return [...lista];
+}
+
+function criarJogoVazio(index, t1 = null, t2 = null) {
+  return { id: `jogo_${index}`, time1: t1 ? { id: t1.id, nome: t1.nome, brasao: t1.brasao } : null, time2: t2 ? { id: t2.id, nome: t2.nome, brasao: t2.brasao } : null, gols1: "", gols2: "", pen1: "", pen2: "", vencedor: null };
+}
+
+function sincronizarOitavasComSorteio() {
+  const ordenados = ordenarPorModelo(estado.sorteio);
+  const antigas = estado.fases.oitavas || [];
+  estado.fases.oitavas = ordenados.map((par, idx) => {
+    const ant = antigas[idx];
+    if (ant && ant.time1?.id === par.pote1.id && ant.time2?.id === par.pote2.id) return ant;
+    return criarJogoVazio(idx, par.pote1, par.pote2);
+  });
+  recalcularFases("oitavas");
+}
+
+function calcularVencedorJogo(jogo) {
+  if (!jogo.time1 || !jogo.time2 || jogo.gols1 === "" || jogo.gols2 === "") return null;
+  const g1 = Number(jogo.gols1), g2 = Number(jogo.gols2);
+  if (g1 > g2) return jogo.time1;
+  if (g2 > g1) return jogo.time2;
+  if (jogo.pen1 !== "" && jogo.pen2 !== "") {
+    const p1 = Number(jogo.pen1), p2 = Number(jogo.pen2);
+    if (p1 > p2) return jogo.time1;
+    if (p2 > p1) return jogo.time2;
+  }
+  return null;
+}
+
+function atualizarPlacar(fase, idx, campo, valor) {
+  const jogo = estado.fases[fase][idx];
+  if (!jogo) return;
+  jogo[campo] = valor === "" ? "" : Math.max(0, parseInt(valor, 10) || 0);
+  jogo.vencedor = calcularVencedorJogo(jogo);
+  recalcularFases(fase);
+  render();
+  enviarFirebase();
+}
+
+function recalcularFases(faseOrigem) {
+  const ordem = ["oitavas", "quartas", "semi", "final"];
+  const pos = ordem.indexOf(faseOrigem);
+  for (let f = pos; f < ordem.length - 1; f++) {
+    const atual = estado.fases[ordem[f]] || [];
+    const proxNome = ordem[f + 1];
+    const qtd = Math.floor(atual.length / 2);
+    const proxAnt = estado.fases[proxNome] || [];
+    const nova = [];
+    for (let i = 0; i < qtd; i++) {
+      const v1 = atual[i * 2]?.vencedor || null;
+      const v2 = atual[i * 2 + 1]?.vencedor || null;
+      const ant = proxAnt[i];
+      if (ant && ant.time1?.id === v1?.id && ant.time2?.id === v2?.id) {
+        ant.vencedor = calcularVencedorJogo(ant);
+        nova.push(ant);
+      } else {
+        nova.push(criarJogoVazio(`${proxNome}_${i}`, v1, v2));
+      }
+    }
+    estado.fases[proxNome] = nova;
+  }
+}
+
+function salvarArquivoTxt() {
+  estado.titulo = document.getElementById("tituloCampeonato").value.trim() || "Campeonato";
+  const nomeBase = estado.titulo.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "campeonato";
+  const blob = new Blob([JSON.stringify(estado, null, 2)], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${nomeBase}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function carregarArquivoTxt(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      estado = Object.assign(estadoInicial(), JSON.parse(reader.result));
+      sel1 = null; sel2 = null;
+      render();
+      enviarFirebase();
+    } catch {
+      alert("Arquivo .txt inválido.");
+    }
+    event.target.value = "";
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function resetarTudo() {
+  if (!confirm("Apagar todos os dados desta sala no Firebase?")) return;
+  estado = estadoInicial();
+  sel1 = null; sel2 = null;
+  render();
+  enviarFirebase();
+}
+
+function renderPote(elId, lista, num) {
+  const el = document.getElementById(elId);
+  el.innerHTML = "";
+  lista.forEach(t => {
+    const sel = (num === 1 ? sel1 : sel2) === t.id;
+    const div = document.createElement("div");
+    div.className = `time-card ${t.usado ? "usado" : ""} ${sel ? "sel" : ""}`;
+    div.innerHTML = `
+      <div class="time-esq">
+        <img src="${t.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'">
+        <span>${t.nome}</span>
+      </div>
+      <button class="btn-mini" onclick="removerTime('pote${num}', '${t.id}', event)">X</button>
+    `;
+    if (!t.usado) {
+      div.onclick = () => {
+        if (num === 1) sel1 = sel1 === t.id ? null : t.id;
+        else sel2 = sel2 === t.id ? null : t.id;
+        render();
+      };
+    }
+    el.appendChild(div);
+  });
+}
+
+function renderFases() {
+  const nomes = [["oitavas", "Oitavas de Final"], ["quartas", "Quartas de Final"], ["semi", "Semifinal"], ["final", "Grande Final"]];
+  document.getElementById("containerFases").innerHTML = nomes.map(([chave, rotulo]) => {
+    const jogos = estado.fases[chave] || [];
+    if (!jogos.length) return `<div class="fase-bloco"><div class="fase-titulo">${rotulo}</div><p style="color:var(--muted);">Aguardando confrontos...</p></div>`;
+    return `<div class="fase-bloco"><div class="fase-titulo">${rotulo}</div>` + jogos.map((j, idx) => {
+      const empate = j.time1 && j.time2 && j.gols1 !== "" && j.gols2 !== "" && Number(j.gols1) === Number(j.gols2);
+      return `
+        <div class="confronto-box">
+          <div style="font-size:12px;color:var(--cyan);font-weight:800;margin-bottom:8px;">JOGO ${idx + 1}</div>
+          <div class="linha-jogo">
+            <div class="time-label"><img src="${j.time1?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"><span>${j.time1 ? j.time1.nome : "Aguardando..."}</span></div>
+            <div class="placar-grupo">
+              <input type="number" min="0" value="${j.gols1}" ${!j.time1 || !j.time2 ? "disabled" : ""} onchange="atualizarPlacar('${chave}', ${idx}, 'gols1', this.value)">
+              <span>x</span>
+              <input type="number" min="0" value="${j.gols2}" ${!j.time1 || !j.time2 ? "disabled" : ""} onchange="atualizarPlacar('${chave}', ${idx}, 'gols2', this.value)">
+            </div>
+            <div class="time-label dir"><span>${j.time2 ? j.time2.nome : "Aguardando..."}</span><img src="${j.time2?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"></div>
+          </div>
+          ${empate ? `<div class="penaltis-linha"><span>Pênaltis:</span><input type="number" min="0" value="${j.pen1}" onchange="atualizarPlacar('${chave}', ${idx}, 'pen1', this.value)"><span>x</span><input type="number" min="0" value="${j.pen2}" onchange="atualizarPlacar('${chave}', ${idx}, 'pen2', this.value)"></div>` : ""}
+          ${j.vencedor ? `<div class="vencedor-tag">Classificado: ${j.vencedor.nome}</div>` : ""}
+        </div>`;
+    }).join("") + `</div>`;
+  }).join("");
+}
+
+function render() {
+  const inputTitulo = document.getElementById("tituloCampeonato");
+  if (document.activeElement !== inputTitulo) inputTitulo.value = estado.titulo || "";
+  document.getElementById("modeloChaveamento").value = estado.modelo || "padrao";
+  document.getElementById("qtdP1").textContent = estado.pote1.length;
+  document.getElementById("qtdP2").textContent = estado.pote2.length;
+  document.getElementById("qtdJogos").textContent = estado.sorteio.length;
+  renderPote("listaPote1", estado.pote1, 1);
+  renderPote("listaPote2", estado.pote2, 2);
+  document.getElementById("listaSorteio").innerHTML = estado.sorteio.map((j, i) =>
+    `<div class="time-card" style="cursor:default;"><span><strong>Jogo ${i + 1}:</strong> ${j.pote1.nome} <strong>VS</strong> ${j.pote2.nome}</span></div>`
+  ).join("") || `<p style="color:var(--muted);">Nenhum confronto sorteado.</p>`;
+  renderFases();
+}
+
+document.getElementById("tituloCampeonato").addEventListener("change", (e) => {
+  estado.titulo = e.target.value;
+  enviarFirebase();
+});
+
+atualizarLinksOverlay();
+conectarFirebase();
+render();
+</script>
+</body>
+</html>

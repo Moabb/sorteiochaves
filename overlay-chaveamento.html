@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overlay Chaveamento — Firebase</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap');
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; background: transparent; font-family: 'Montserrat', 'Segoe UI', sans-serif; color: #fff; }
+  .topo { text-align: center; margin-bottom: 22px; }
+  .topo h1 { margin: 0; font-size: 34px; font-weight: 900; text-transform: uppercase; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
+  .topo span { color: #ffd700; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+  .bracket { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 18px; align-items: center; }
+  @media (max-width: 1100px) { .bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 650px) { .bracket { grid-template-columns: 1fr; } }
+  .coluna-titulo { text-align: center; font-size: 14px; font-weight: 900; text-transform: uppercase; color: #00d2ff; margin-bottom: 12px; letter-spacing: 1px; }
+  .jogo { background: rgba(12, 20, 38, 0.92); border: 1.5px solid rgba(0, 210, 255, 0.35); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
+  .linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; font-size: 15px; font-weight: 800; text-transform: uppercase; }
+  .linha + .linha { border-top: 1px solid rgba(255,255,255,0.08); }
+  .linha.vencedor { color: #ffd700; }
+  .esq { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .esq img { width: 28px; height: 28px; object-fit: contain; }
+  .esq span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gols { font-weight: 900; color: #00d2ff; }
+  .pen { font-size: 11px; color: #ffd700; margin-left: 4px; }
+</style>
+</head>
+<body>
+  <div class="topo">
+    <span id="labelFase">MATA-MATA AO VIVO</span>
+    <h1 id="tituloCampeonato">Campeonato</h1>
+  </div>
+  <div class="bracket" id="bracket"></div>
+<script>
+const FIREBASE_DB_URL = "https://SUA_URL_DO_FIREBASE.firebaseio.com";
+const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
+const sala = (new URLSearchParams(location.search).get("sala") || "campeonato-padrao").trim();
+let estado = { titulo: "Campeonato", fases: { oitavas: [], quartas: [], semi: [], final: [] } };
+
+function render() {
+  document.getElementById("tituloCampeonato").textContent = estado.titulo || "Campeonato";
+  const fases = [["oitavas", "Oitavas"], ["quartas", "Quartas"], ["semi", "Semifinal"], ["final", "Final"]];
+  let faseAtualRotulo = "Oitavas de Final";
+  for (const [k, rot] of fases) {
+    if ((estado.fases[k] || []).some(j => j.time1 || j.time2)) faseAtualRotulo = rot;
+  }
+  document.getElementById("labelFase").textContent = `FASE ATUAL: ${faseAtualRotulo}`;
+
+  document.getElementById("bracket").innerHTML = fases.map(([chave, rotulo]) => {
+    const jogos = estado.fases[chave] || [];
+    const cards = jogos.map(j => {
+      const vId = j.vencedor?.id;
+      const pen1Str = j.pen1 !== "" ? `<span class="pen">(${j.pen1})</span>` : "";
+      const pen2Str = j.pen2 !== "" ? `<span class="pen">(${j.pen2})</span>` : "";
+      return `
+        <div class="jogo">
+          <div class="linha ${vId && j.time1?.id === vId ? "vencedor" : ""}">
+            <div class="esq"><img src="${j.time1?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"><span>${j.time1 ? j.time1.nome : "Aguardando"}</span></div>
+            <div class="gols">${j.gols1 !== "" ? j.gols1 : "-"}${pen1Str}</div>
+          </div>
+          <div class="linha ${vId && j.time2?.id === vId ? "vencedor" : ""}">
+            <div class="esq"><img src="${j.time2?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"><span>${j.time2 ? j.time2.nome : "Aguardando"}</span></div>
+            <div class="gols">${j.gols2 !== "" ? j.gols2 : "-"}${pen2Str}</div>
+          </div>
+        </div>`;
+    }).join("");
+    return `<div><div class="coluna-titulo">${rotulo}</div>${cards || `<div class="jogo" style="opacity:0.4;text-align:center;padding:18px;">Aguardando</div>`}</div>`;
+  }).join("");
+}
+
+const es = new EventSource(`${FIREBASE_DB_URL}/salas/${encodeURIComponent(sala)}.json`);
+es.addEventListener("put", (e) => {
+  try {
+    const p = JSON.parse(e.data);
+    estado = Object.assign({ titulo: "Campeonato", fases: { oitavas: [], quartas: [], semi: [], final: [] } }, p && p.data ? p.data : {});
+    estado.fases = Object.assign({ oitavas: [], quartas: [], semi: [], final: [] }, estado.fases || {});
+    render();
+  } catch {}
+});
+render();
+</script>
+</body>
+</html>
