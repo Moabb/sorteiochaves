@@ -3,82 +3,497 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Overlay Chaveamento — Firebase</title>
+<title>Overlay Chaveamento — Espelhado</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&display=swap');
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 20px; background: transparent; font-family: 'Montserrat', 'Segoe UI', sans-serif; color: #fff; }
-  .topo { text-align: center; margin-bottom: 22px; }
-  .topo h1 { margin: 0; font-size: 34px; font-weight: 900; text-transform: uppercase; text-shadow: 0 3px 12px rgba(0,0,0,0.7); }
-  .topo span { color: #ffd700; font-size: 13px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
-  .bracket { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 18px; align-items: center; }
-  @media (max-width: 1100px) { .bracket { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 650px) { .bracket { grid-template-columns: 1fr; } }
-  .coluna-titulo { text-align: center; font-size: 14px; font-weight: 900; text-transform: uppercase; color: #00d2ff; margin-bottom: 12px; letter-spacing: 1px; }
-  .jogo { background: rgba(12, 20, 38, 0.92); border: 1.5px solid rgba(0, 210, 255, 0.35); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
-  .linha { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; font-size: 15px; font-weight: 800; text-transform: uppercase; }
-  .linha + .linha { border-top: 1px solid rgba(255,255,255,0.08); }
-  .linha.vencedor { color: #ffd700; }
-  .esq { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .esq img { width: 28px; height: 28px; object-fit: contain; }
-  .esq span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gols { font-weight: 900; color: #00d2ff; }
-  .pen { font-size: 11px; color: #ffd700; margin-left: 4px; }
+
+  body {
+    margin: 0;
+    padding: 14px;
+    background: transparent;
+    font-family: 'Montserrat', 'Segoe UI', sans-serif;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+
+  .topo-barra {
+    max-width: 1680px;
+    margin: 0 auto 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10, 15, 28, 0.88);
+    border: 1px solid rgba(255, 215, 0, 0.35);
+    border-radius: 12px;
+    padding: 10px 16px;
+  }
+
+  .titulo-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .fase-tag {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #ffd700;
+    text-transform: uppercase;
+  }
+
+  .titulo-camp {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .btn-modo {
+    background: rgba(0, 210, 255, 0.16);
+    color: #00d2ff;
+    border: 1px solid rgba(0, 210, 255, 0.45);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .bracket-espelhado {
+    max-width: 1680px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 0.95fr 1.15fr 0.95fr 1fr 1.25fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .coluna {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 10px;
+    transition: all 0.25s ease;
+  }
+
+  .col-label {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    background: rgba(12, 18, 32, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+  }
+
+  .coluna.ativa .col-label {
+    color: #ffd700;
+    border-color: rgba(255, 215, 0, 0.55);
+    background: rgba(255, 215, 0, 0.12);
+  }
+
+  .card-jogo {
+    position: relative;
+    background: rgba(13, 20, 36, 0.92);
+    border: 1.5px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    padding: 7px 9px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transition: all 0.25s ease;
+  }
+
+  .coluna.ativa .card-jogo {
+    border-color: rgba(255, 215, 0, 0.55);
+    background: rgba(17, 27, 48, 0.96);
+    transform: scale(1.01);
+  }
+
+  /* Encolhe fases não ativas quando modo foco está ligado */
+  body.modo-foco .coluna:not(.ativa):not(.centro) {
+    opacity: 0.58;
+  }
+
+  body.modo-foco .coluna:not(.ativa):not(.centro) .card-jogo {
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  body.modo-foco .coluna:not(.ativa):not(.centro) .escudo {
+    width: 18px;
+    height: 18px;
+  }
+
+  body.modo-foco .coluna:not(.ativa):not(.centro) .nome-time {
+    font-size: 10px;
+  }
+
+  body.modo-foco .coluna:not(.ativa):not(.centro) .placar-num {
+    font-size: 11px;
+  }
+
+  .jogo-topo {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #00d2ff;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .linha-time {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 3px 2px;
+  }
+
+  .linha-time + .linha-time {
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin-top: 2px;
+    padding-top: 4px;
+  }
+
+  .linha-time.vencedor .nome-time,
+  .linha-time.vencedor .placar-num {
+    color: #ffd700;
+  }
+
+  .time-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .escudo {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px;
+  }
+
+  .nome-time {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .placar-num {
+    font-size: 13px;
+    font-weight: 900;
+    color: #00d2ff;
+    flex-shrink: 0;
+  }
+
+  .pen-tag {
+    font-size: 10px;
+    color: #ffd700;
+    margin-left: 2px;
+  }
+
+  .centro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-final {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(24, 34, 58, 0.96), rgba(12, 18, 32, 0.96));
+    border: 2px solid #ffd700;
+    border-radius: 12px;
+    padding: 12px 10px;
+    box-shadow: 0 0 22px rgba(255, 215, 0, 0.22);
+  }
+
+  .final-titulo {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 900;
+    color: #ffd700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .card-campeao {
+    width: 100%;
+    background: rgba(13, 20, 36, 0.94);
+    border: 1.5px solid rgba(255, 215, 0, 0.55);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .campeao-label {
+    font-size: 11px;
+    font-weight: 900;
+    color: #ffd700;
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+  }
+
+  .campeao-escudo {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    margin: 0 auto 4px;
+    display: block;
+  }
+
+  .campeao-nome {
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  /* Telas menores / Celular */
+  @media (max-width: 1150px) {
+    .bracket-espelhado {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .centro {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+    .nome-time { font-size: 13px; }
+    .escudo { width: 26px; height: 26px; min-width: 26px; }
+  }
+
+  @media (max-width: 640px) {
+    .bracket-espelhado {
+      grid-template-columns: 1fr;
+    }
+    .titulo-camp { font-size: 18px; }
+  }
 </style>
 </head>
-<body>
-  <div class="topo">
-    <span id="labelFase">MATA-MATA AO VIVO</span>
-    <h1 id="tituloCampeonato">Campeonato</h1>
+<body class="modo-foco">
+  <div class="topo-barra">
+    <div class="titulo-area">
+      <span class="fase-tag" id="faseAtualTag">FASE ATUAL: OITAVAS</span>
+      <h1 class="titulo-camp" id="tituloCamp">Campeonato</h1>
+    </div>
+    <button class="btn-modo" id="btnModo" onclick="alternarModo()">Modo: Foco Fase Ativa</button>
   </div>
-  <div class="bracket" id="bracket"></div>
+
+  <div class="bracket-espelhado" id="bracketEspelhado"></div>
+
 <script>
 const FIREBASE_DB_URL = "https://sertoeioechaves-default-rtdb.firebaseio.com/";
-const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
+const ESCUDO_PADRAO = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'><circle cx='12' cy='12' r='10'/></svg>";
 const sala = (new URLSearchParams(location.search).get("sala") || "campeonato-padrao").trim();
+const endpoint = `${FIREBASE_DB_URL}/salas/${encodeURIComponent(sala)}.json`;
+
 let estado = { titulo: "Campeonato", fases: { oitavas: [], quartas: [], semi: [], final: [] } };
+let ultimoJson = "";
+let focoAtivo = true;
 
-function render() {
-  document.getElementById("tituloCampeonato").textContent = estado.titulo || "Campeonato";
-  const fases = [["oitavas", "Oitavas"], ["quartas", "Quartas"], ["semi", "Semifinal"], ["final", "Final"]];
-  let faseAtualRotulo = "Oitavas de Final";
-  for (const [k, rot] of fases) {
-    if ((estado.fases[k] || []).some(j => j.time1 || j.time2)) faseAtualRotulo = rot;
-  }
-  document.getElementById("labelFase").textContent = `FASE ATUAL: ${faseAtualRotulo}`;
-
-  document.getElementById("bracket").innerHTML = fases.map(([chave, rotulo]) => {
-    const jogos = estado.fases[chave] || [];
-    const cards = jogos.map(j => {
-      const vId = j.vencedor?.id;
-      const pen1Str = j.pen1 !== "" ? `<span class="pen">(${j.pen1})</span>` : "";
-      const pen2Str = j.pen2 !== "" ? `<span class="pen">(${j.pen2})</span>` : "";
-      return `
-        <div class="jogo">
-          <div class="linha ${vId && j.time1?.id === vId ? "vencedor" : ""}">
-            <div class="esq"><img src="${j.time1?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"><span>${j.time1 ? j.time1.nome : "Aguardando"}</span></div>
-            <div class="gols">${j.gols1 !== "" ? j.gols1 : "-"}${pen1Str}</div>
-          </div>
-          <div class="linha ${vId && j.time2?.id === vId ? "vencedor" : ""}">
-            <div class="esq"><img src="${j.time2?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'"><span>${j.time2 ? j.time2.nome : "Aguardando"}</span></div>
-            <div class="gols">${j.gols2 !== "" ? j.gols2 : "-"}${pen2Str}</div>
-          </div>
-        </div>`;
-    }).join("");
-    return `<div><div class="coluna-titulo">${rotulo}</div>${cards || `<div class="jogo" style="opacity:0.4;text-align:center;padding:18px;">Aguardando</div>`}</div>`;
-  }).join("");
+function alternarModo() {
+  focoAtivo = !focoAtivo;
+  document.body.classList.toggle("modo-foco", focoAtivo);
+  document.getElementById("btnModo").textContent = focoAtivo ? "Modo: Foco Fase Ativa" : "Modo: Ver Todas Igual";
 }
 
-const es = new EventSource(`${FIREBASE_DB_URL}/salas/${encodeURIComponent(sala)}.json`);
-es.addEventListener("put", (e) => {
+function paraArray(val) {
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+  return [];
+}
+
+function aplicarDados(dados) {
+  const base = Object.assign({ titulo: "Campeonato", fases: {} }, dados || {});
+  const f = base.fases || {};
+  const normalizado = {
+    titulo: base.titulo || "Campeonato",
+    fases: {
+      oitavas: paraArray(f.oitavas),
+      quartas: paraArray(f.quartas),
+      semi: paraArray(f.semi),
+      final: paraArray(f.final)
+    }
+  };
+  const jsonStr = JSON.stringify(normalizado);
+  if (jsonStr === ultimoJson) return;
+  ultimoJson = jsonStr;
+  estado = normalizado;
+  render();
+}
+
+function detectarFaseAtiva() {
+  const f = estado.fases;
+  if ((f.final || []).some(j => j.time1 || j.time2)) return "final";
+  if ((f.semi || []).some(j => j.time1 || j.time2)) return "semi";
+  if ((f.quartas || []).some(j => j.time1 || j.time2)) return "quartas";
+  return "oitavas";
+}
+
+function formatarPlacar(gols, pen) {
+  const temGols = gols !== "" && gols !== undefined && gols !== null;
+  const temPen = pen !== "" && pen !== undefined && pen !== null;
+  if (!temGols) return "-";
+  return `${gols}${temPen ? `<span class="pen-tag">(${pen})</span>` : ""}`;
+}
+
+function renderCardJogo(jogo, rotuloTopo) {
+  const t1 = jogo?.time1 || null;
+  const t2 = jogo?.time2 || null;
+  const vId = jogo?.vencedor?.id || null;
+
+  return `
+    <div class="card-jogo">
+      <div class="jogo-topo"><span>${rotuloTopo}</span></div>
+      <div class="linha-time ${vId && t1?.id === vId ? "vencedor" : ""}">
+        <div class="time-info">
+          <img class="escudo" src="${t1?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'">
+          <span class="nome-time">${t1 ? t1.nome : "Aguardando"}</span>
+        </div>
+        <span class="placar-num">${formatarPlacar(jogo?.gols1, jogo?.pen1)}</span>
+      </div>
+      <div class="linha-time ${vId && t2?.id === vId ? "vencedor" : ""}">
+        <div class="time-info">
+          <img class="escudo" src="${t2?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'">
+          <span class="nome-time">${t2 ? t2.nome : "Aguardando"}</span>
+        </div>
+        <span class="placar-num">${formatarPlacar(jogo?.gols2, jogo?.pen2)}</span>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  const faseAtiva = detectarFaseAtiva();
+  const nomesLegiveis = {
+    oitavas: "OITAVAS DE FINAL",
+    quartas: "QUARTAS DE FINAL",
+    semi: "SEMIFINAL",
+    final: "GRANDE FINAL"
+  };
+
+  document.getElementById("tituloCamp").textContent = estado.titulo || "Campeonato";
+  document.getElementById("faseAtualTag").textContent = `FASE ATUAL: ${nomesLegiveis[faseAtiva]}`;
+
+  const oitavas = estado.fases.oitavas || [];
+  const quartas = estado.fases.quartas || [];
+  const semi = estado.fases.semi || [];
+  const finalJogos = estado.fases.final || [];
+
+  // Divide metade esquerda e metade direita para espelhamento
+  const oitavasEsq = [0, 2, 4, 6].map(i => renderCardJogo(oitavas[i], `JOGO ${i + 1}`)).join("");
+  const oitavasDir = [1, 3, 5, 7].map(i => renderCardJogo(oitavas[i], `JOGO ${i + 1}`)).join("");
+
+  const quartasEsq = [0, 2].map(i => renderCardJogo(quartas[i], `QUARTAS ${i + 1}`)).join("");
+  const quartasDir = [1, 3].map(i => renderCardJogo(quartas[i], `QUARTAS ${i + 2}`)).join("");
+
+  const semiEsq = renderCardJogo(semi[0], "SEMI 1");
+  const semiDir = renderCardJogo(semi[1], "SEMI 2");
+
+  const jogoFinal = finalJogos[0] || null;
+  const campeao = jogoFinal?.vencedor || null;
+
+  document.getElementById("bracketEspelhado").innerHTML = `
+    <div class="coluna ${faseAtiva === "oitavas" ? "ativa" : ""}">
+      <div class="col-label">Oitavas</div>
+      ${oitavasEsq}
+    </div>
+
+    <div class="coluna ${faseAtiva === "quartas" ? "ativa" : ""}">
+      <div class="col-label">Quartas</div>
+      ${quartasEsq}
+    </div>
+
+    <div class="coluna ${faseAtiva === "semi" ? "ativa" : ""}">
+      <div class="col-label">Semifinal</div>
+      ${semiEsq}
+    </div>
+
+    <div class="centro ${faseAtiva === "final" ? "ativa" : ""}">
+      <div class="card-final">
+        <div class="final-titulo">Grande Final</div>
+        ${renderCardJogo(jogoFinal, "FINAL")}
+      </div>
+      <div class="card-campeao">
+        <div class="campeao-label">CAMPEÃO</div>
+        <img class="campeao-escudo" src="${campeao?.brasao || ESCUDO_PADRAO}" onerror="this.src='${ESCUDO_PADRAO}'">
+        <div class="campeao-nome">${campeao ? campeao.nome : "A DEFINIR"}</div>
+      </div>
+    </div>
+
+    <div class="coluna ${faseAtiva === "semi" ? "ativa" : ""}">
+      <div class="col-label">Semifinal</div>
+      ${semiDir}
+    </div>
+
+    <div class="coluna ${faseAtiva === "quartas" ? "ativa" : ""}">
+      <div class="col-label">Quartas</div>
+      ${quartasDir}
+    </div>
+
+    <div class="coluna ${faseAtiva === "oitavas" ? "ativa" : ""}">
+      <div class="col-label">Oitavas</div>
+      ${oitavasDir}
+    </div>
+  `;
+}
+
+async function buscarViaFetch() {
   try {
-    const p = JSON.parse(e.data);
-    estado = Object.assign({ titulo: "Campeonato", fases: { oitavas: [], quartas: [], semi: [], final: [] } }, p && p.data ? p.data : {});
-    estado.fases = Object.assign({ oitavas: [], quartas: [], semi: [], final: [] }, estado.fases || {});
-    render();
+    const res = await fetch(`${endpoint}?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const dados = await res.json();
+      aplicarDados(dados);
+    }
   } catch {}
-});
+}
+
+function iniciarStream() {
+  try {
+    const es = new EventSource(endpoint);
+    const tratar = (e) => {
+      try {
+        const p = JSON.parse(e.data);
+        if (p && p.path === "/" && p.data !== undefined) {
+          aplicarDados(p.data);
+        } else {
+          buscarViaFetch();
+        }
+      } catch {
+        buscarViaFetch();
+      }
+    };
+    es.addEventListener("put", tratar);
+    es.addEventListener("patch", tratar);
+  } catch {}
+}
+
 render();
+buscarViaFetch();
+iniciarStream();
+setInterval(buscarViaFetch, 1500);
 </script>
 </body>
 </html>
