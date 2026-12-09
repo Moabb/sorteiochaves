@@ -119,7 +119,6 @@
     background: rgba(17, 27, 48, 0.97);
   }
 
-  /* Encolhe fases não ativas quando modo foco está ligado */
   body.modo-foco .coluna:not(.ativa):not(.centro) {
     opacity: 0.56;
   }
@@ -354,7 +353,6 @@ function aplicarDados(dados) {
   render();
 }
 
-// Considera a fase concluída apenas quando a maioria dos jogos dessa fase já tem vencedor
 function faseConcluida(jogos) {
   const validos = (jogos || []).filter(j => j && j.time1 && j.time2);
   if (!validos.length) return false;
@@ -379,7 +377,9 @@ function formatarPlacar(gols, pen) {
 
 function rotuloJogoOitavas(indiceNoArray) {
   if (estado.modelo === "caminho_final") {
-    const mapa = [1, 2, 5, 6, 3, 4, 7, 8];
+    // indices 0,1,2,3 ficam na esquerda -> JOGO 1, JOGO 5, JOGO 3, JOGO 7
+    // indices 4,5,6,7 ficam na direita  -> JOGO 2, JOGO 6, JOGO 4, JOGO 8
+    const mapa = [1, 5, 3, 7, 2, 6, 4, 8];
     return `JOGO ${mapa[indiceNoArray] || indiceNoArray + 1}`;
   }
   return `JOGO ${indiceNoArray + 1}`;
@@ -428,11 +428,13 @@ function render() {
   const semi = estado.fases.semi || [];
   const finalJogos = estado.fases.final || [];
 
-  const oitavasEsq = [0, 2, 4, 6].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
-  const oitavasDir = [1, 3, 5, 7].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
+  // Esquerda: indices 0,1 (alimentam quartas[0]) e 2,3 (alimentam quartas[1])
+  // Direita:  indices 4,5 (alimentam quartas[2]) e 6,7 (alimentam quartas[3])
+  const oitavasEsq = [0, 1, 2, 3].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
+  const oitavasDir = [4, 5, 6, 7].map(i => renderCardJogo(oitavas[i], rotuloJogoOitavas(i))).join("");
 
-  const quartasEsq = [0, 2].map(i => renderCardJogo(quartas[i], `QUARTAS ${i + 1}`)).join("");
-  const quartasDir = [1, 3].map(i => renderCardJogo(quartas[i], `QUARTAS ${i + 2}`)).join("");
+  const quartasEsq = [0, 1].map(i => renderCardJogo(quartas[i], `QUARTAS ${i * 2 + 1}`)).join("");
+  const quartasDir = [2, 3].map(i => renderCardJogo(quartas[i], `QUARTAS ${i * 2}`)).join("");
 
   const semiEsq = renderCardJogo(semi[0], "SEMI 1");
   const semiDir = renderCardJogo(semi[1], "SEMI 2");
