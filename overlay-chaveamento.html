@@ -18,14 +18,14 @@
   }
 
   .topo-barra {
-    max-width: 1680px;
+    max-width: 1720px;
     margin: 0 auto 14px;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 10px;
-    background: rgba(10, 15, 28, 0.88);
+    background: rgba(10, 15, 28, 0.9);
     border: 1px solid rgba(255, 215, 0, 0.35);
     border-radius: 12px;
     padding: 10px 16px;
@@ -35,13 +35,13 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 10px;
+    gap: 12px;
   }
 
   .fase-tag {
     font-size: 12px;
     font-weight: 900;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
     color: #ffd700;
     text-transform: uppercase;
   }
@@ -68,10 +68,10 @@
   }
 
   .bracket-espelhado {
-    max-width: 1680px;
+    max-width: 1720px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 1.25fr 1fr 0.95fr 1.15fr 0.95fr 1fr 1.25fr;
+    grid-template-columns: 1.35fr 1.05fr 1fr 1.2fr 1fr 1.05fr 1.35fr;
     gap: 10px;
     align-items: center;
   }
@@ -79,7 +79,7 @@
   .coluna {
     display: flex;
     flex-direction: column;
-    justify-content: space-around;
+    justify-content: center;
     gap: 10px;
     transition: all 0.25s ease;
   }
@@ -91,22 +91,22 @@
     text-transform: uppercase;
     letter-spacing: 1px;
     color: #94a3b8;
-    background: rgba(12, 18, 32, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(12, 18, 32, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 6px;
-    padding: 4px 6px;
-    margin-bottom: 4px;
+    padding: 5px 6px;
+    margin-bottom: 2px;
   }
 
   .coluna.ativa .col-label {
     color: #ffd700;
-    border-color: rgba(255, 215, 0, 0.55);
-    background: rgba(255, 215, 0, 0.12);
+    border-color: rgba(255, 215, 0, 0.6);
+    background: rgba(255, 215, 0, 0.14);
   }
 
   .card-jogo {
     position: relative;
-    background: rgba(13, 20, 36, 0.92);
+    background: rgba(13, 20, 36, 0.94);
     border: 1.5px solid rgba(255, 255, 255, 0.16);
     border-radius: 10px;
     padding: 7px 9px;
@@ -116,22 +116,23 @@
 
   .coluna.ativa .card-jogo {
     border-color: rgba(255, 215, 0, 0.55);
-    background: rgba(17, 27, 48, 0.96);
-    transform: scale(1.01);
+    background: rgba(17, 27, 48, 0.97);
   }
 
+  /* Encolhe fases não ativas quando modo foco está ligado */
   body.modo-foco .coluna:not(.ativa):not(.centro) {
-    opacity: 0.52;
+    opacity: 0.56;
   }
 
   body.modo-foco .coluna:not(.ativa):not(.centro) .card-jogo {
-    padding: 4px 6px;
+    padding: 5px 7px;
     border-radius: 8px;
   }
 
   body.modo-foco .coluna:not(.ativa):not(.centro) .escudo {
     width: 18px;
     height: 18px;
+    min-width: 18px;
   }
 
   body.modo-foco .coluna:not(.ativa):not(.centro) .nome-time {
@@ -157,14 +158,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 3px 2px;
+    gap: 8px;
+    padding: 4px 2px;
   }
 
   .linha-time + .linha-time {
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     margin-top: 2px;
-    padding-top: 4px;
+    padding-top: 5px;
   }
 
   .linha-time.vencedor .nome-time,
@@ -175,7 +176,8 @@
   .time-info {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    flex: 1;
     min-width: 0;
   }
 
@@ -190,12 +192,13 @@
   }
 
   .nome-time {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
+    line-height: 1.22;
     text-transform: uppercase;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 
   .placar-num {
@@ -203,6 +206,8 @@
     font-weight: 900;
     color: #00d2ff;
     flex-shrink: 0;
+    min-width: 18px;
+    text-align: right;
   }
 
   .pen-tag {
@@ -220,7 +225,7 @@
 
   .card-final {
     width: 100%;
-    background: linear-gradient(180deg, rgba(24, 34, 58, 0.96), rgba(12, 18, 32, 0.96));
+    background: linear-gradient(180deg, rgba(24, 34, 58, 0.97), rgba(12, 18, 32, 0.97));
     border: 2px solid #ffd700;
     border-radius: 12px;
     padding: 12px 10px;
@@ -265,14 +270,17 @@
   .campeao-nome {
     font-size: 13px;
     font-weight: 900;
+    line-height: 1.25;
     text-transform: uppercase;
     color: #ffffff;
+    word-break: break-word;
   }
 
   @media (max-width: 1150px) {
     .bracket-espelhado {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
+      align-items: start;
     }
     .centro {
       grid-column: 1 / -1;
@@ -281,7 +289,7 @@
     body.modo-foco .coluna:not(.ativa):not(.centro) {
       display: none;
     }
-    .nome-time { font-size: 13px; }
+    .nome-time { font-size: 12.5px; }
     .escudo { width: 26px; height: 26px; min-width: 26px; }
   }
 
@@ -296,7 +304,7 @@
 <body class="modo-foco">
   <div class="topo-barra">
     <div class="titulo-area">
-      <span class="fase-tag" id="faseAtualTag">FASE ATUAL: OITAVAS</span>
+      <span class="fase-tag" id="faseAtualTag">FASE ATUAL: OITAVAS DE FINAL</span>
       <h1 class="titulo-camp" id="tituloCamp">Campeonato</h1>
     </div>
     <button class="btn-modo" id="btnModo" onclick="alternarModo()">Modo: Foco Fase Ativa</button>
@@ -346,11 +354,19 @@ function aplicarDados(dados) {
   render();
 }
 
+// Considera a fase concluída apenas quando a maioria dos jogos dessa fase já tem vencedor
+function faseConcluida(jogos) {
+  const validos = (jogos || []).filter(j => j && j.time1 && j.time2);
+  if (!validos.length) return false;
+  const definidos = validos.filter(j => Boolean(j.vencedor)).length;
+  return definidos > validos.length / 2;
+}
+
 function detectarFaseAtiva() {
-  const f = estado.fases;
-  if ((f.final || []).some(j => j.time1 || j.time2)) return "final";
-  if ((f.semi || []).some(j => j.time1 || j.time2)) return "semi";
-  if ((f.quartas || []).some(j => j.time1 || j.time2)) return "quartas";
+  const f = estado.fases || {};
+  if (faseConcluida(f.semi) || (f.final || []).some(j => j && j.vencedor)) return "final";
+  if (faseConcluida(f.quartas)) return "semi";
+  if (faseConcluida(f.oitavas)) return "quartas";
   return "oitavas";
 }
 
